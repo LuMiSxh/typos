@@ -6,12 +6,26 @@ use crate::{frontmatter, markdown, output, render};
 
 pub(crate) type BatchResults = Vec<(PathBuf, Vec<(String, Result<PathBuf>)>)>;
 
+/// Where converted PDFs should be written.
+#[derive(Copy, Clone, Debug)]
+pub(crate) enum OutputTarget<'a> {
+    /// Use the profile's `output_dir`, or write alongside each source file.
+    Default,
+    /// Exact PDF file path (valid only for a single source file and single profile).
+    File(&'a Path),
+    /// Output directory mirroring relative subdirectories under `source_root`.
+    Dir {
+        out_dir: &'a Path,
+        source_root: &'a Path,
+    },
+}
+
 /// Convert a single source file (.md or .typ) with one profile.
 /// Returns the path of the written PDF.
 pub(crate) fn convert_file(
     src_path: &Path,
     profile: &ResolvedProfile,
-    output_override: Option<&Path>,
+    target: OutputTarget<'_>,
     suffix_profile_name: bool,
 ) -> Result<PathBuf> {
     let source = std::fs::read_to_string(src_path)?;
@@ -23,9 +37,9 @@ pub(crate) fn convert_file(
         SourceKind::Markdown => markdown::to_typst(body),
     };
 
-    let pdf_bytes = render::render(&typst_content, &effective_profile)?;
+    let pdf_bytes = render::render(&typst_content, &effective_profile, src_path.parent())?;
 
-    let pdf_path = output_path(src_path, &effective_profile, output_override, suffix_profile_name)?;
+    let pdf_path = output_path(src_path, &effective_profile, target, suffix_profile_name)?;
     if let Some(parent) = pdf_path.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -37,13 +51,13 @@ pub(crate) fn convert_file(
 pub(crate) fn convert_file_multi(
     src_path: &Path,
     profiles: &[ResolvedProfile],
-    output_override: Option<&Path>,
+    target: OutputTarget<'_>,
 ) -> Vec<(String, Result<PathBuf>)> {
     let suffix = profiles.len() > 1;
     profiles
         .iter()
         .map(|profile| {
-            let result = convert_file(src_path, profile, output_override, suffix);
+            let result = convert_file(src_path, profile, target, suffix);
             (profile.name.clone(), result)
         })
         .collect()
@@ -53,9 +67,17 @@ pub(crate) fn convert_file_multi(
 pub(crate) fn batch(
     dir: &Path,
     profiles: &[ResolvedProfile],
-    output_override: Option<&Path>,
+    output_dir: Option<&Path>,
 ) -> BatchResults {
     use rayon::prelude::*;
+
+    let target = match output_dir {
+        Some(out_dir) => OutputTarget::Dir {
+            out_dir,
+            source_root: dir,
+        },
+        None => OutputTarget::Default,
+    };
 
     let files: Vec<PathBuf> = WalkDir::new(dir)
         .into_iter()
@@ -73,7 +95,7 @@ pub(crate) fn batch(
     files
         .into_par_iter()
         .map(|path| {
-            let results = convert_file_multi(&path, profiles, output_override);
+            let results = convert_file_multi(&path, profiles, target);
             (path, results)
         })
         .collect()
@@ -111,10 +133,10 @@ pub(crate) fn is_supported_source(path: &Path) -> bool {
 fn output_path(
     src_path: &Path,
     profile: &ResolvedProfile,
-    output_override: Option<&Path>,
+    target: OutputTarget<'_>,
     suffix_profile_name: bool,
 ) -> Result<PathBuf> {
-    if let Some(out) = output_override {
+    if let OutputTarget::File(out) = target {
         return Ok(out.to_path_buf());
     }
 
@@ -134,10 +156,78 @@ fn output_path(
         format!("{}.pdf", stem)
     };
 
-    let dir = profile
-        .layout
-        .output_dir
-        .as_deref()
-        .unwrap_or_else(|| src_path.parent().unwrap_or(Path::new(".")));
-    Ok(dir.join(&filename))
+    match target {
+        OutputTarget::File(_) => unreachable!("handled above"),
+        OutputTarget::Dir {
+            out_dir,
+            source_root,
+        } => {
+            let rel_parent = src_path
+                .parent()
+                .and_then(|p| p.strip_prefix(source_root).ok())
+                .unwrap_or_else(|| Path::new(""));
+            Ok(out_dir.join(rel_parent).join(&filename))
+        }
+        OutputTarget::Default => {
+            let dir = profile
+                .layout
+                .output_dir
+                .as_deref()
+                .unwrap_or_else(|| src_path.parent().unwrap_or(Path::new(".")));
+            Ok(dir.join(&filename))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::TyposConfig;
+
+    fn test_profile(name: &str) -> ResolvedProfile {
+        let cfg: TyposConfig = toml::from_str(&format!("[[profiles]]\nname = \"{name}\"\n"))
+            .expect("valid minimal profile");
+        cfg.resolve(Path::new(".")).into_iter().next().unwrap()
+    }
+
+    #[test]
+    fn dir_target_mirrors_subdirectories() {
+        let profile = test_profile("hs-fulda");
+        let target = OutputTarget::Dir {
+            out_dir: Path::new("lernen/pdf"),
+            source_root: Path::new("lernen"),
+        };
+
+        let a = output_path(Path::new("lernen/01-basics/01-theorie.md"), &profile, target, false).unwrap();
+        let b = output_path(Path::new("lernen/02-regex/01-theorie.md"), &profile, target, false).unwrap();
+        let root_file = output_path(Path::new("lernen/00-plan.md"), &profile, target, false).unwrap();
+
+        assert_eq!(a, PathBuf::from("lernen/pdf/01-basics/01-theorie.pdf"));
+        assert_eq!(b, PathBuf::from("lernen/pdf/02-regex/01-theorie.pdf"));
+        assert_eq!(root_file, PathBuf::from("lernen/pdf/00-plan.pdf"));
+    }
+
+    #[test]
+    fn dir_target_appends_profile_suffix_for_multi_profile() {
+        let profile = test_profile("luca");
+        let target = OutputTarget::Dir {
+            out_dir: Path::new("out"),
+            source_root: Path::new("docs"),
+        };
+        let p = output_path(Path::new("docs/sub/report.md"), &profile, target, true).unwrap();
+        assert_eq!(p, PathBuf::from("out/sub/report_luca.pdf"));
+    }
+
+    #[test]
+    fn file_target_returns_exact_path() {
+        let profile = test_profile("luca");
+        let p = output_path(
+            Path::new("docs/report.md"),
+            &profile,
+            OutputTarget::File(Path::new("custom/out.pdf")),
+            false,
+        )
+        .unwrap();
+        assert_eq!(p, PathBuf::from("custom/out.pdf"));
+    }
 }

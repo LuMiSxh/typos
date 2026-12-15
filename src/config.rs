@@ -425,7 +425,7 @@ fn resolve_variable_refs(profile: &mut ResolvedProfile) {
     for _ in 0..16 {
         let mut changed = false;
         let snapshot = map.clone();
-        for (_, value) in map.iter_mut() {
+        for value in map.values_mut() {
             if let Some(target) = value.strip_prefix('$')
                 && let Some(resolved) = snapshot.get(target)
                 && !resolved.starts_with('$')

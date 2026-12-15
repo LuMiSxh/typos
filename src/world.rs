@@ -15,7 +15,7 @@ pub(crate) struct TyposWorld {
     book: LazyHash<FontBook>,
     fonts: Vec<Font>,
     files: HashMap<String, Bytes>,
-    base_dir: PathBuf,
+    search_dirs: Vec<PathBuf>,
 }
 
 impl TyposWorld {
@@ -23,7 +23,7 @@ impl TyposWorld {
         source_text: String,
         fonts: Vec<Font>,
         files: HashMap<String, Vec<u8>>,
-        base_dir: PathBuf,
+        search_dirs: Vec<PathBuf>,
     ) -> Self {
         let mut book = FontBook::new();
         for font in &fonts {
@@ -42,7 +42,7 @@ impl TyposWorld {
             book: LazyHash::new(book),
             fonts,
             files,
-            base_dir,
+            search_dirs,
         }
     }
 }
@@ -73,11 +73,13 @@ impl typst::World for TyposWorld {
         if let Some(bytes) = self.files.get(key) {
             return Ok(bytes.clone());
         }
-        // Try reading from filesystem relative to base_dir
-        if let Ok(abs) = vpath.realize(&self.base_dir)
-            && abs.is_file()
-        {
-            return std::fs::read(&abs).map(Bytes::new).map_err(|_| FileError::NotFound(abs));
+        // Try reading from filesystem relative to search_dirs (source file dir first, then config_dir)
+        for base_dir in &self.search_dirs {
+            if let Ok(abs) = vpath.realize(base_dir)
+                && abs.is_file()
+            {
+                return std::fs::read(&abs).map(Bytes::new).map_err(|_| FileError::NotFound(abs));
+            }
         }
         Err(FileError::NotFound(PathBuf::from(key)))
     }
@@ -97,7 +99,7 @@ impl typst::World for TyposWorld {
 
 /// Cached bundled + system font scan (loaded once per process, shared across all renders).
 /// `Font` is Arc-backed internally, so cloning the Vec is cheap.
-static BASE_FONTS: std::sync::OnceLock<Vec<Font>> = std::sync::OnceLock::new();
+static BASE_FONTS: std::sync::LazyLock<Vec<Font>> = std::sync::LazyLock::new(load_base_fonts);
 
 fn load_base_fonts() -> Vec<Font> {
     let mut fonts = Vec::new();
@@ -136,7 +138,7 @@ fn load_base_fonts() -> Vec<Font> {
 
 /// Collect fonts: cached (bundled typst-assets + system) + extra bytes from profile.
 pub(crate) fn collect_fonts(extra_font_bytes: Vec<Vec<u8>>) -> Vec<Font> {
-    let mut fonts = BASE_FONTS.get_or_init(load_base_fonts).clone();
+    let mut fonts = BASE_FONTS.clone();
     for raw in extra_font_bytes {
         for font in Font::iter(Bytes::new(raw)) {
             fonts.push(font);
