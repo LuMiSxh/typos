@@ -66,4 +66,11 @@ pub(crate) enum Command {
 
     /// Create a sample typos.toml in the current directory
     Init,
+
+    /// Print an agent-ready SKILL.md guide (or install it to ~/.agents/skills/typos)
+    Skill {
+        /// Install the skill to ~/.agents/skills/typos/SKILL.md instead of printing to stdout
+        #[arg(long)]
+        install: bool,
+    },
 }

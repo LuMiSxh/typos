@@ -58,7 +58,9 @@ fn render_block<'a>(node: &'a AstNode<'a>, out: &mut String) {
             // handled by render_list
         }
         CodeBlock(block) => {
-            out.push_str("\n```");
+            let fence = backtick_fence(&block.literal, 3);
+            out.push('\n');
+            out.push_str(&fence);
             let lang = block.info.trim();
             if !lang.is_empty() {
                 out.push_str(lang);
@@ -68,7 +70,8 @@ fn render_block<'a>(node: &'a AstNode<'a>, out: &mut String) {
             if !block.literal.ends_with('\n') {
                 out.push('\n');
             }
-            out.push_str("```\n");
+            out.push_str(&fence);
+            out.push('\n');
         }
         ThematicBreak => {
             out.push_str("\n#line(length: 100%)\n");
@@ -176,9 +179,17 @@ fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push(']');
         }
         Code(c) => {
-            out.push('`');
-            out.push_str(&c.literal.replace('`', "\\`"));
-            out.push('`');
+            let fence = backtick_fence(&c.literal, 1);
+            let needs_pad = c.literal.starts_with('`') || c.literal.ends_with('`');
+            out.push_str(&fence);
+            if needs_pad {
+                out.push(' ');
+            }
+            out.push_str(&c.literal);
+            if needs_pad {
+                out.push(' ');
+            }
+            out.push_str(&fence);
         }
         Math(m) => {
             if m.display_math {
@@ -203,8 +214,14 @@ fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push_str(&escape_url(&img.url));
             out.push_str("\", fit: \"contain\"))\n");
         }
-        HtmlInline(_) => {
-            // skip
+        HtmlInline(raw) => {
+            match raw.trim().to_ascii_lowercase().as_str() {
+                "<sub>" => out.push_str("#sub["),
+                "<sup>" => out.push_str("#super["),
+                "</sub>" | "</sup>" => out.push(']'),
+                "<br>" | "<br/>" | "<br />" => out.push_str("\\ \n"),
+                _ => {}
+            }
         }
         // In comrak 0.52, TaskItem holds NodeTaskItem { symbol: Option<char>, .. }
         // symbol is Some(_) when checked, None when unchecked.
@@ -239,6 +256,22 @@ fn escape(s: &str) -> String {
 
 fn escape_url(url: &str) -> String {
     url.replace('"', "%22")
+}
+
+/// Return a backtick fence strictly longer than any backtick run in `text`,
+/// and at least `min_len` backticks long.
+fn backtick_fence(text: &str, min_len: usize) -> String {
+    let mut longest = 0usize;
+    let mut current = 0usize;
+    for ch in text.chars() {
+        if ch == '`' {
+            current += 1;
+            longest = longest.max(current);
+        } else {
+            current = 0;
+        }
+    }
+    "`".repeat(min_len.max(longest + 1))
 }
 
 #[cfg(test)]
@@ -298,5 +331,24 @@ mod tests {
         assert!(out.contains("columns: 2"));
         assert!(out.contains("[A]"));
         assert!(out.contains("[1]"));
+    }
+
+    #[test]
+    fn inline_code_with_backtick_uses_longer_fence() {
+        let out = to_typst("use ``a`b`` here");
+        assert!(out.contains("``a`b``"), "got: {out}");
+    }
+
+    #[test]
+    fn code_block_with_triple_backticks_uses_quad_fence() {
+        let out = to_typst("````md\n```rust\nfn main() {}\n```\n````\n");
+        assert!(out.contains("````md\n```rust\n"), "got: {out}");
+        assert!(out.contains("\n````\n"), "got: {out}");
+    }
+
+    #[test]
+    fn inline_sub_and_sup_html_map_to_typst() {
+        let out = to_typst("q<sub>0</sub> and x<sup>2</sup>");
+        assert!(out.contains("q#sub[0] and x#super[2]"), "got: {out}");
     }
 }

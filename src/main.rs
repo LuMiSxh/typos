@@ -9,6 +9,7 @@ mod interactive;
 mod markdown;
 mod output;
 mod render;
+mod skill;
 mod template;
 mod watch;
 mod world;
@@ -39,6 +40,7 @@ fn run() -> Result<()> {
     match cli.command {
         Some(Command::Init) => cmd_init(&cwd)?,
         Some(Command::List) => cmd_list(&cwd)?,
+        Some(Command::Skill { install }) => skill::run(install)?,
         Some(Command::Convert { file, profiles, output, open }) => {
             cmd_convert(&cwd, file, profiles, output, open)?
         }
@@ -92,8 +94,13 @@ fn cmd_convert(
     let suffix = selected.len() > 1;
     let mut produced: Vec<PathBuf> = Vec::new();
 
+    let target = match output.as_deref() {
+        Some(path) => convert::OutputTarget::File(path),
+        None => convert::OutputTarget::Default,
+    };
+
     for profile in &selected {
-        let result = convert::convert_file(&file, profile, output.as_deref(), suffix);
+        let result = convert::convert_file(&file, profile, target, suffix);
         convert::print_result(&file, &profile.name, &result);
         let path = result?;
         produced.push(path);
@@ -157,7 +164,7 @@ fn cmd_interactive(cwd: &std::path::Path) -> error::Result<()> {
             }
             let suffix = selected.len() > 1;
             for profile in &selected {
-                let result = convert::convert_file(&path, profile, None, suffix);
+                let result = convert::convert_file(&path, profile, convert::OutputTarget::Default, suffix);
                 convert::print_result(&path, &profile.name, &result);
                 result?;
             }

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use notify::{Event, EventKind, RecursiveMode, Watcher};
 
 use crate::config::ResolvedProfile;
-use crate::convert::{self, is_supported_source};
+use crate::convert::{self, OutputTarget, is_supported_source};
 use crate::error::{Result, TyposError};
 use crate::output;
 
@@ -45,7 +45,7 @@ pub(crate) fn run(
     output::info("press Ctrl+C to stop");
 
     // Initial conversion so the user sees something immediately.
-    convert_target(path, profiles, output_override);
+    convert_target(path, path, profiles, output_override);
 
     // Per-path debounce so a burst of rename/save events compiles once.
     let mut last_fired: std::collections::HashMap<PathBuf, Instant> = Default::default();
@@ -76,7 +76,7 @@ pub(crate) fn run(
                 continue;
             }
             last_fired.insert(changed.clone(), now);
-            convert_target(&changed, profiles, output_override);
+            convert_target(&changed, path, profiles, output_override);
         }
     }
     Ok(())
@@ -89,7 +89,12 @@ fn is_change_event(kind: &EventKind) -> bool {
     )
 }
 
-fn convert_target(path: &Path, profiles: &[ResolvedProfile], output_override: Option<&Path>) {
+fn convert_target(
+    path: &Path,
+    watch_target: &Path,
+    profiles: &[ResolvedProfile],
+    output_override: Option<&Path>,
+) {
     if path.is_dir() {
         let results = convert::batch(path, profiles, output_override);
         for (src, file_results) in &results {
@@ -102,7 +107,15 @@ fn convert_target(path: &Path, profiles: &[ResolvedProfile], output_override: Op
     if !path.is_file() || !is_supported_source(path) {
         return;
     }
-    let results = convert::convert_file_multi(path, profiles, output_override);
+    let target = match output_override {
+        Some(out) if watch_target.is_dir() => OutputTarget::Dir {
+            out_dir: out,
+            source_root: watch_target,
+        },
+        Some(out) => OutputTarget::File(out),
+        None => OutputTarget::Default,
+    };
+    let results = convert::convert_file_multi(path, profiles, target);
     for (profile_name, r) in &results {
         convert::print_result(path, profile_name, r);
     }

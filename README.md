@@ -135,6 +135,7 @@ Keep content directly inside the dollar delimiters; `$ alpha $` is treated as li
 | `typos watch <path>` | Rebuild when a file changes |
 | `typos list` | Show profiles from the active configuration |
 | `typos init` | Create a starter `typos.toml` |
+| `typos skill [--install]` | Print or install the agent `SKILL.md` guide |
 
 Run `typos <command> --help` for all options.
 

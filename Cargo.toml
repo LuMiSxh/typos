@@ -31,9 +31,6 @@ typst = "0.15"
 typst-pdf = "0.15"
 typst-assets = { version = "0.15", features = ["fonts"] }
 typst-layout = "0.15"
-typst-library = "0.15"
-typst-syntax = "0.15"
-typst-timing = "0.15"
 
 [profile.release]
 panic = "abort"
