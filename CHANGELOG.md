@@ -7,6 +7,24 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-15
+
+### Added
+
+- **`typos skill [--install]` subcommand**: prints a compact agent-ready `SKILL.md` guide covering CLI commands, Typst math syntax, front-matter overrides, and supported Markdown features; `--install` writes it directly to `~/.agents/skills/typos/SKILL.md`.
+- **LaTeX math compile hint**: when Typst compilation fails on `$...$` math containing backslash macros (e.g. `\left`, `\frac`), `typos` appends a hint pointing to Typst math syntax and `typos skill`.
+- **Inline HTML `<sub>`, `<sup>`, and `<br>` support** in Markdown conversion (`#sub[...]`, `#super[...]`, line breaks).
+
+### Fixed
+
+- **`typos batch -o <dir>` and `typos watch -o <dir>`**: `-o` now resolves as an output directory that mirrors relative subdirectories under the source root instead of overwriting a single file path.
+- **Relative image resolution in nested Markdown documents**: `TyposWorld` now searches the source file's directory first before falling back to the `typos.toml` directory.
+- **Backtick escaping in Markdown raw code**: inline code and fenced code blocks now dynamically pick a backtick fence longer than any backtick run inside the content.
+
+### Changed
+
+- Removed 3 unused direct Typst subcrate dependencies (`typst-library`, `typst-syntax`, `typst-timing`) from `Cargo.toml` and modernized font caching to `std::sync::LazyLock`.
+
 ## [0.3.2] - 2026-07-01
 
 ### Added
