@@ -21,11 +21,7 @@ pub(crate) fn fail(name: &str, context: &str, msg: &str) {
 }
 
 pub(crate) fn warn(msg: &str) {
-    let _ = Term::stderr().write_line(&format!(
-        "  {} {}",
-        style("!").yellow().bold(),
-        msg,
-    ));
+    let _ = Term::stderr().write_line(&format!("  {} {}", style("!").yellow().bold(), msg,));
 }
 
 pub(crate) fn header(msg: &str) {
@@ -39,7 +35,8 @@ pub(crate) fn info(msg: &str) {
 /// Trim an absolute path to at most `parent/filename` for compact output.
 pub(crate) fn short_path(path: &Path) -> String {
     let file = path.file_name().map(|n| n.to_string_lossy());
-    let parent = path.parent()
+    let parent = path
+        .parent()
         .and_then(|p| p.file_name())
         .map(|n| n.to_string_lossy());
     match (parent, file) {

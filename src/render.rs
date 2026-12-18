@@ -1,11 +1,11 @@
-use std::collections::HashMap;
-use std::path::Path;
-use typst_layout::PagedDocument;
 use crate::config::ResolvedProfile;
 use crate::error::{Result, TyposError};
 use crate::font::{ResolvedFont, resolve as resolve_font};
-use crate::world::{TyposWorld, collect_fonts};
 use crate::template;
+use crate::world::{TyposWorld, collect_fonts};
+use std::collections::HashMap;
+use std::path::Path;
+use typst_layout::PagedDocument;
 
 /// Compile a Typst content string (already converted from Markdown if applicable)
 /// to PDF bytes using the given profile's branding and template.

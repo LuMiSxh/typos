@@ -1,6 +1,6 @@
-use std::path::PathBuf;
 use crate::error::{Result, TyposError};
 use crate::output;
+use std::path::PathBuf;
 
 const SKILL_MD: &str = r#"---
 name: typos
@@ -58,7 +58,11 @@ pub(crate) fn run(install: bool) -> Result<()> {
             ))
         })?;
 
-    let dest = home.join(".agents").join("skills").join("typos").join("SKILL.md");
+    let dest = home
+        .join(".agents")
+        .join("skills")
+        .join("typos")
+        .join("SKILL.md");
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)?;
     }

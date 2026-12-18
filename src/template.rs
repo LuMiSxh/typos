@@ -1,7 +1,7 @@
-use std::path::Path;
 use crate::config::{FontSpec, ResolvedProfile};
-use crate::error::{Result, TyposError};
 use crate::defaults;
+use crate::error::{Result, TyposError};
+use std::path::Path;
 
 /// Portable (forward-slash, no drive letter) virtual path used to reference
 /// the profile logo from the generated Typst source and to key the
@@ -64,8 +64,16 @@ fn build_variable_block(p: &ResolvedProfile) -> String {
     );
 
     // Fonts (font family name as quoted string).
-    write_str(&mut out, "fonts-main", &font_name(&p.fonts.main, defaults::FONT_MAIN));
-    write_str(&mut out, "fonts-mono", &font_name(&p.fonts.mono, defaults::FONT_MONO));
+    write_str(
+        &mut out,
+        "fonts-main",
+        &font_name(&p.fonts.main, defaults::FONT_MAIN),
+    );
+    write_str(
+        &mut out,
+        "fonts-mono",
+        &font_name(&p.fonts.mono, defaults::FONT_MONO),
+    );
 
     // Colors — hex strings become `rgb("...")`.
     write_color(&mut out, "colors-primary", &p.colors.primary);
@@ -76,7 +84,11 @@ fn build_variable_block(p: &ResolvedProfile) -> String {
     write_color(&mut out, "colors-header-label", &p.colors.header_label);
     write_color(&mut out, "colors-code-fill", &p.colors.code_fill);
     write_color(&mut out, "colors-code-border", &p.colors.code_border);
-    write_color(&mut out, "colors-code-inline-fill", &p.colors.code_inline_fill);
+    write_color(
+        &mut out,
+        "colors-code-inline-fill",
+        &p.colors.code_inline_fill,
+    );
     write_color(&mut out, "colors-quote-fill", &p.colors.quote_fill);
     write_color(&mut out, "colors-quote-border", &p.colors.quote_border);
     write_color(&mut out, "colors-table-stroke", &p.colors.table_stroke);
@@ -114,7 +126,11 @@ fn build_variable_block(p: &ResolvedProfile) -> String {
 // ── Writers ─────────────────────────────────────────────────────────────────
 
 fn write_str(out: &mut String, name: &str, value: &str) {
-    out.push_str(&format!("#let typos-{} = \"{}\"\n", name, escape_typst_string(value)));
+    out.push_str(&format!(
+        "#let typos-{} = \"{}\"\n",
+        name,
+        escape_typst_string(value)
+    ));
 }
 
 fn write_color(out: &mut String, name: &str, hex: &str) {
@@ -123,7 +139,11 @@ fn write_color(out: &mut String, name: &str, hex: &str) {
 }
 
 fn write_length(out: &mut String, name: &str, value: &str) {
-    out.push_str(&format!("#let typos-{} = {}\n", name, sanitize_length(value)));
+    out.push_str(&format!(
+        "#let typos-{} = {}\n",
+        name,
+        sanitize_length(value)
+    ));
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -136,7 +156,9 @@ fn escape_typst_string(s: &str) -> String {
 /// fall back to a safe literal when the input contains anything else.
 fn sanitize_length(s: &str) -> String {
     let t = s.trim();
-    if !t.is_empty() && t.chars().all(|c| c.is_ascii_digit() || c == '.' || c.is_ascii_alphabetic())
+    if !t.is_empty()
+        && t.chars()
+            .all(|c| c.is_ascii_digit() || c == '.' || c.is_ascii_alphabetic())
     {
         t.to_string()
     } else {
