@@ -14,10 +14,10 @@ mod template;
 mod watch;
 mod world;
 
-use std::path::PathBuf;
 use anyhow::Result;
 use clap::Parser;
 use cli::{Cli, Command};
+use std::path::PathBuf;
 
 #[global_allocator]
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -41,15 +41,22 @@ fn run() -> Result<()> {
         Some(Command::Init) => cmd_init(&cwd)?,
         Some(Command::List) => cmd_list(&cwd)?,
         Some(Command::Skill { install }) => skill::run(install)?,
-        Some(Command::Convert { file, profiles, output, open }) => {
-            cmd_convert(&cwd, file, profiles, output, open)?
-        }
-        Some(Command::Batch { dir, profiles, output }) => {
-            cmd_batch(&cwd, dir, profiles, output)?
-        }
-        Some(Command::Watch { path, profiles, output }) => {
-            cmd_watch(&cwd, path, profiles, output)?
-        }
+        Some(Command::Convert {
+            file,
+            profiles,
+            output,
+            open,
+        }) => cmd_convert(&cwd, file, profiles, output, open)?,
+        Some(Command::Batch {
+            dir,
+            profiles,
+            output,
+        }) => cmd_batch(&cwd, dir, profiles, output)?,
+        Some(Command::Watch {
+            path,
+            profiles,
+            output,
+        }) => cmd_watch(&cwd, path, profiles, output)?,
         None => cmd_interactive(&cwd)?,
     }
     Ok(())
@@ -109,7 +116,11 @@ fn cmd_convert(
     if open {
         for pdf in &produced {
             if let Err(e) = opener::open(pdf) {
-                output::warn(&format!("could not open {}: {}", output::short_path(pdf), e));
+                output::warn(&format!(
+                    "could not open {}: {}",
+                    output::short_path(pdf),
+                    e
+                ));
             }
         }
     }
@@ -155,8 +166,12 @@ fn cmd_interactive(cwd: &std::path::Path) -> error::Result<()> {
     use interactive::GuidedAction;
     match interactive::guided_flow(&all_profiles)? {
         GuidedAction::List => cmd_list(cwd),
-        GuidedAction::ConvertFile { path, profiles: names } => {
-            let selected: Vec<config::ResolvedProfile> = names.iter()
+        GuidedAction::ConvertFile {
+            path,
+            profiles: names,
+        } => {
+            let selected: Vec<config::ResolvedProfile> = names
+                .iter()
                 .filter_map(|n| all_profiles.iter().find(|p| &p.name == n).cloned())
                 .collect();
             if selected.is_empty() {
@@ -164,14 +179,19 @@ fn cmd_interactive(cwd: &std::path::Path) -> error::Result<()> {
             }
             let suffix = selected.len() > 1;
             for profile in &selected {
-                let result = convert::convert_file(&path, profile, convert::OutputTarget::Default, suffix);
+                let result =
+                    convert::convert_file(&path, profile, convert::OutputTarget::Default, suffix);
                 convert::print_result(&path, &profile.name, &result);
                 result?;
             }
             Ok(())
         }
-        GuidedAction::Batch { dir, profiles: names } => {
-            let selected: Vec<config::ResolvedProfile> = names.iter()
+        GuidedAction::Batch {
+            dir,
+            profiles: names,
+        } => {
+            let selected: Vec<config::ResolvedProfile> = names
+                .iter()
                 .filter_map(|n| all_profiles.iter().find(|p| &p.name == n).cloned())
                 .collect();
             if selected.is_empty() {
@@ -195,7 +215,8 @@ fn cmd_init(cwd: &std::path::Path) -> error::Result<()> {
 }
 
 fn report_batch_results(results: convert::BatchResults) -> error::Result<()> {
-    let error_count = results.iter()
+    let error_count = results
+        .iter()
         .flat_map(|(_, file_results)| file_results.iter())
         .filter(|(_, r)| r.is_err())
         .count();
@@ -228,7 +249,8 @@ fn resolve_profile_args(
     }
     let mut result = Vec::new();
     for name in args {
-        let profile = all.iter()
+        let profile = all
+            .iter()
             .find(|p| &p.name == name)
             .ok_or_else(|| error::TyposError::ProfileNotFound(name.clone()))?;
         result.push(profile.clone());

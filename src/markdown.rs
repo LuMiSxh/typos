@@ -1,4 +1,4 @@
-use comrak::{Arena, Options, parse_document, nodes::*};
+use comrak::{Arena, Options, nodes::*, parse_document};
 
 /// Parse `markdown` (CommonMark + GFM extensions) and emit Typst markup.
 pub(crate) fn to_typst(markdown: &str) -> String {
@@ -165,17 +165,23 @@ fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
         LineBreak => out.push_str("\\ \n"),
         Strong => {
             out.push('*');
-            for child in node.children() { render_inline(child, out); }
+            for child in node.children() {
+                render_inline(child, out);
+            }
             out.push('*');
         }
         Emph => {
             out.push('_');
-            for child in node.children() { render_inline(child, out); }
+            for child in node.children() {
+                render_inline(child, out);
+            }
             out.push('_');
         }
         Strikethrough => {
             out.push_str("#strike[");
-            for child in node.children() { render_inline(child, out); }
+            for child in node.children() {
+                render_inline(child, out);
+            }
             out.push(']');
         }
         Code(c) => {
@@ -206,7 +212,9 @@ fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push_str("#link(\"");
             out.push_str(&escape_url(&link.url));
             out.push_str("\")[");
-            for child in node.children() { render_inline(child, out); }
+            for child in node.children() {
+                render_inline(child, out);
+            }
             out.push(']');
         }
         Image(img) => {
@@ -214,15 +222,13 @@ fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push_str(&escape_url(&img.url));
             out.push_str("\", fit: \"contain\"))\n");
         }
-        HtmlInline(raw) => {
-            match raw.trim().to_ascii_lowercase().as_str() {
-                "<sub>" => out.push_str("#sub["),
-                "<sup>" => out.push_str("#super["),
-                "</sub>" | "</sup>" => out.push(']'),
-                "<br>" | "<br/>" | "<br />" => out.push_str("\\ \n"),
-                _ => {}
-            }
-        }
+        HtmlInline(raw) => match raw.trim().to_ascii_lowercase().as_str() {
+            "<sub>" => out.push_str("#sub["),
+            "<sup>" => out.push_str("#super["),
+            "</sub>" | "</sup>" => out.push(']'),
+            "<br>" | "<br/>" | "<br />" => out.push_str("\\ \n"),
+            _ => {}
+        },
         // In comrak 0.52, TaskItem holds NodeTaskItem { symbol: Option<char>, .. }
         // symbol is Some(_) when checked, None when unchecked.
         TaskItem(task) => {
@@ -231,10 +237,14 @@ fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
             } else {
                 out.push_str("#box(stroke: 0.5pt, inset: 2pt)[ ] ");
             }
-            for child in node.children() { render_inline(child, out); }
+            for child in node.children() {
+                render_inline(child, out);
+            }
         }
         _ => {
-            for child in node.children() { render_inline(child, out); }
+            for child in node.children() {
+                render_inline(child, out);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
-use std::path::Path;
 use crate::config::FontSpec;
 use crate::error::{Result, TyposError};
+use std::path::Path;
 
 pub(crate) enum ResolvedFont {
     /// System font resolved by name via Typst's font searcher
@@ -21,7 +21,8 @@ pub(crate) fn resolve(spec: &FontSpec, config_dir: &Path) -> Result<ResolvedFont
             if !full_path.exists() {
                 return Err(TyposError::FontNotFound(full_path));
             }
-            let ext = full_path.extension()
+            let ext = full_path
+                .extension()
                 .and_then(|e| e.to_str())
                 .unwrap_or("")
                 .to_lowercase();
@@ -32,8 +33,7 @@ pub(crate) fn resolve(spec: &FontSpec, config_dir: &Path) -> Result<ResolvedFont
                 }
                 "woff2" => {
                     let bytes = std::fs::read(&full_path)?;
-                    let ttf = woff2_to_ttf(&bytes)
-                        .map_err(TyposError::Woff2Decompress)?;
+                    let ttf = woff2_to_ttf(&bytes).map_err(TyposError::Woff2Decompress)?;
                     Ok(ResolvedFont::Bytes(ttf))
                 }
                 _ => Err(TyposError::UnsupportedFont(full_path)),

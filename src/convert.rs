@@ -1,8 +1,8 @@
-use std::path::{Path, PathBuf};
-use walkdir::WalkDir;
 use crate::config::ResolvedProfile;
 use crate::error::{Result, TyposError};
 use crate::{frontmatter, markdown, output, render};
+use std::path::{Path, PathBuf};
+use walkdir::WalkDir;
 
 pub(crate) type BatchResults = Vec<(PathBuf, Vec<(String, Result<PathBuf>)>)>;
 
@@ -198,9 +198,22 @@ mod tests {
             source_root: Path::new("lernen"),
         };
 
-        let a = output_path(Path::new("lernen/01-basics/01-theorie.md"), &profile, target, false).unwrap();
-        let b = output_path(Path::new("lernen/02-regex/01-theorie.md"), &profile, target, false).unwrap();
-        let root_file = output_path(Path::new("lernen/00-plan.md"), &profile, target, false).unwrap();
+        let a = output_path(
+            Path::new("lernen/01-basics/01-theorie.md"),
+            &profile,
+            target,
+            false,
+        )
+        .unwrap();
+        let b = output_path(
+            Path::new("lernen/02-regex/01-theorie.md"),
+            &profile,
+            target,
+            false,
+        )
+        .unwrap();
+        let root_file =
+            output_path(Path::new("lernen/00-plan.md"), &profile, target, false).unwrap();
 
         assert_eq!(a, PathBuf::from("lernen/pdf/01-basics/01-theorie.pdf"));
         assert_eq!(b, PathBuf::from("lernen/pdf/02-regex/01-theorie.pdf"));

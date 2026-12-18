@@ -1,7 +1,7 @@
-use dialoguer::{theme::ColorfulTheme, Input, MultiSelect, Select};
-use std::path::PathBuf;
 use crate::config::ResolvedProfile;
 use crate::error::{Result, TyposError};
+use dialoguer::{Input, MultiSelect, Select, theme::ColorfulTheme};
+use std::path::PathBuf;
 
 /// Show a profile picker when multiple profiles exist and none was specified via flag.
 /// Returns the selected profiles (one or more).
@@ -13,7 +13,8 @@ pub(crate) fn pick_profiles(profiles: &[ResolvedProfile]) -> Result<Vec<&Resolve
         return Ok(vec![&profiles[0]]);
     }
 
-    let names: Vec<String> = profiles.iter()
+    let names: Vec<String> = profiles
+        .iter()
         .map(|p| format!("{} ({})", p.identity.display_name, p.name))
         .collect();
 
@@ -32,8 +33,14 @@ pub(crate) fn pick_profiles(profiles: &[ResolvedProfile]) -> Result<Vec<&Resolve
 
 #[derive(Debug)]
 pub(crate) enum GuidedAction {
-    ConvertFile { path: PathBuf, profiles: Vec<String> },
-    Batch { dir: PathBuf, profiles: Vec<String> },
+    ConvertFile {
+        path: PathBuf,
+        profiles: Vec<String>,
+    },
+    Batch {
+        dir: PathBuf,
+        profiles: Vec<String>,
+    },
     List,
 }
 
@@ -47,7 +54,11 @@ pub(crate) fn guided_flow(profiles: &[ResolvedProfile]) -> Result<GuidedAction> 
     const ACTION_BATCH: usize = 1;
     const ACTION_LIST: usize = 2;
 
-    let actions = ["Convert a single file", "Convert a directory (batch)", "List profiles"];
+    let actions = [
+        "Convert a single file",
+        "Convert a directory (batch)",
+        "List profiles",
+    ];
     let action = Select::with_theme(&ColorfulTheme::default())
         .with_prompt("What do you want to do?")
         .items(actions)
@@ -60,13 +71,18 @@ pub(crate) fn guided_flow(profiles: &[ResolvedProfile]) -> Result<GuidedAction> 
     }
 
     let path_str: String = Input::with_theme(&ColorfulTheme::default())
-        .with_prompt(if action == ACTION_CONVERT { "Markdown file path" } else { "Directory path" })
+        .with_prompt(if action == ACTION_CONVERT {
+            "Markdown file path"
+        } else {
+            "Directory path"
+        })
         .interact_text()
         .map_err(|e| TyposError::Io(std::io::Error::other(e.to_string())))?;
 
     let path = PathBuf::from(path_str.trim());
 
-    let profile_names: Vec<String> = profiles.iter()
+    let profile_names: Vec<String> = profiles
+        .iter()
         .map(|p| format!("{} ({})", p.identity.display_name, p.name))
         .collect();
 
@@ -82,9 +98,15 @@ pub(crate) fn guided_flow(profiles: &[ResolvedProfile]) -> Result<GuidedAction> 
     let profile_indices: Vec<String> = selected.iter().map(|&i| profiles[i].name.clone()).collect();
 
     if action == ACTION_CONVERT {
-        Ok(GuidedAction::ConvertFile { path, profiles: profile_indices })
+        Ok(GuidedAction::ConvertFile {
+            path,
+            profiles: profile_indices,
+        })
     } else if action == ACTION_BATCH {
-        Ok(GuidedAction::Batch { dir: path, profiles: profile_indices })
+        Ok(GuidedAction::Batch {
+            dir: path,
+            profiles: profile_indices,
+        })
     } else {
         // Should not reach here given the 3-item actions array, but be explicit
         Ok(GuidedAction::List)

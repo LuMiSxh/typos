@@ -1,13 +1,13 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use typst::Library;
 use typst::LibraryExt;
 use typst::diag::{FileError, FileResult};
 use typst::foundations::{Bytes, Datetime, Duration};
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
-use typst::Library;
 
 pub(crate) struct TyposWorld {
     source: Source,
@@ -29,11 +29,10 @@ impl TyposWorld {
         for font in &fonts {
             book.push(font.info().clone());
         }
-        let files: HashMap<String, Bytes> = files
-            .into_iter()
-            .map(|(k, v)| (k, Bytes::new(v)))
-            .collect();
-        let main_vpath = VirtualPath::new("main.typ").expect("\"main.typ\" is a valid virtual path");
+        let files: HashMap<String, Bytes> =
+            files.into_iter().map(|(k, v)| (k, Bytes::new(v))).collect();
+        let main_vpath =
+            VirtualPath::new("main.typ").expect("\"main.typ\" is a valid virtual path");
         let main_id = RootedPath::new(VirtualRoot::Project, main_vpath).intern();
         let source = Source::new(main_id, source_text);
         Self {
@@ -64,7 +63,9 @@ impl typst::World for TyposWorld {
         if id == self.source.id() {
             return Ok(self.source.clone());
         }
-        Err(FileError::NotFound(PathBuf::from(id.vpath().get_with_slash())))
+        Err(FileError::NotFound(PathBuf::from(
+            id.vpath().get_with_slash(),
+        )))
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {
@@ -78,7 +79,9 @@ impl typst::World for TyposWorld {
             if let Ok(abs) = vpath.realize(base_dir)
                 && abs.is_file()
             {
-                return std::fs::read(&abs).map(Bytes::new).map_err(|_| FileError::NotFound(abs));
+                return std::fs::read(&abs)
+                    .map(Bytes::new)
+                    .map_err(|_| FileError::NotFound(abs));
             }
         }
         Err(FileError::NotFound(PathBuf::from(key)))
@@ -172,9 +175,7 @@ fn system_font_dirs() -> Vec<std::path::PathBuf> {
             dirs.push(std::path::PathBuf::from(windir).join("Fonts"));
         }
         if let Some(appdata) = std::env::var_os("LOCALAPPDATA") {
-            dirs.push(
-                std::path::PathBuf::from(appdata).join("Microsoft/Windows/Fonts"),
-            );
+            dirs.push(std::path::PathBuf::from(appdata).join("Microsoft/Windows/Fonts"));
         }
     }
     dirs

@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use serde::Deserialize;
 use crate::defaults::*;
 use crate::error::{Result, TyposError};
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 /// Font specification: either a system-installed font name or a path to a font file.
 #[derive(Debug, Clone, Deserialize)]
@@ -267,7 +267,9 @@ impl TyposConfig {
             std::iter::once(leaf.name.as_str()).collect();
         let mut cursor = leaf;
         while let Some(parent_name) = cursor.extends.as_deref() {
-            let Some(parent) = by_name.get(parent_name) else { break };
+            let Some(parent) = by_name.get(parent_name) else {
+                break;
+            };
             if !seen.insert(parent_name) {
                 break;
             }
@@ -293,7 +295,10 @@ impl TyposConfig {
             code_fill: resolve_str!(chain, d, colors.code_fill, COLOR_CODE_FILL),
             code_border: resolve_str!(chain, d, colors.code_border, COLOR_CODE_BORDER),
             code_inline_fill: resolve_str!(
-                chain, d, colors.code_inline_fill, COLOR_CODE_INLINE_FILL
+                chain,
+                d,
+                colors.code_inline_fill,
+                COLOR_CODE_INLINE_FILL
             ),
             quote_fill: resolve_str!(chain, d, colors.quote_fill, COLOR_QUOTE_FILL),
             quote_border: resolve_str!(chain, d, colors.quote_border, COLOR_QUOTE_BORDER),
@@ -408,14 +413,40 @@ fn resolve_variable_refs(profile: &mut ResolvedProfile) {
     }
 
     let mut map = collect!(
-        identity.display_name, identity.author, identity.institute, identity.email,
-        colors.primary, colors.text, colors.heading, colors.link, colors.rule,
-        colors.header_label, colors.code_fill, colors.code_border, colors.code_inline_fill,
-        colors.quote_fill, colors.quote_border, colors.table_stroke, colors.table_alt_fill,
-        sizes.body, sizes.code, sizes.top_margin, sizes.side_margin, sizes.bottom_margin,
-        sizes.head_height, sizes.logo_height, sizes.par_leading, sizes.par_spacing,
-        sizes.list_indent, sizes.list_spacing, sizes.heading_above, sizes.heading_below,
-        sizes.h1, sizes.h2, sizes.h3, sizes.h4,
+        identity.display_name,
+        identity.author,
+        identity.institute,
+        identity.email,
+        colors.primary,
+        colors.text,
+        colors.heading,
+        colors.link,
+        colors.rule,
+        colors.header_label,
+        colors.code_fill,
+        colors.code_border,
+        colors.code_inline_fill,
+        colors.quote_fill,
+        colors.quote_border,
+        colors.table_stroke,
+        colors.table_alt_fill,
+        sizes.body,
+        sizes.code,
+        sizes.top_margin,
+        sizes.side_margin,
+        sizes.bottom_margin,
+        sizes.head_height,
+        sizes.logo_height,
+        sizes.par_leading,
+        sizes.par_spacing,
+        sizes.list_indent,
+        sizes.list_spacing,
+        sizes.heading_above,
+        sizes.heading_below,
+        sizes.h1,
+        sizes.h2,
+        sizes.h3,
+        sizes.h4,
         layout.header_text,
     );
 
@@ -439,15 +470,42 @@ fn resolve_variable_refs(profile: &mut ResolvedProfile) {
         }
     }
 
-    apply!(map,
-        identity.display_name, identity.author, identity.institute, identity.email,
-        colors.primary, colors.text, colors.heading, colors.link, colors.rule,
-        colors.header_label, colors.code_fill, colors.code_border, colors.code_inline_fill,
-        colors.quote_fill, colors.quote_border, colors.table_stroke, colors.table_alt_fill,
-        sizes.body, sizes.code, sizes.top_margin, sizes.side_margin, sizes.bottom_margin,
-        sizes.head_height, sizes.logo_height, sizes.par_leading, sizes.par_spacing,
-        sizes.list_indent, sizes.list_spacing, sizes.heading_above, sizes.heading_below,
-        sizes.h1, sizes.h2, sizes.h3, sizes.h4,
+    apply!(
+        map,
+        identity.display_name,
+        identity.author,
+        identity.institute,
+        identity.email,
+        colors.primary,
+        colors.text,
+        colors.heading,
+        colors.link,
+        colors.rule,
+        colors.header_label,
+        colors.code_fill,
+        colors.code_border,
+        colors.code_inline_fill,
+        colors.quote_fill,
+        colors.quote_border,
+        colors.table_stroke,
+        colors.table_alt_fill,
+        sizes.body,
+        sizes.code,
+        sizes.top_margin,
+        sizes.side_margin,
+        sizes.bottom_margin,
+        sizes.head_height,
+        sizes.logo_height,
+        sizes.par_leading,
+        sizes.par_spacing,
+        sizes.list_indent,
+        sizes.list_spacing,
+        sizes.heading_above,
+        sizes.heading_below,
+        sizes.h1,
+        sizes.h2,
+        sizes.h3,
+        sizes.h4,
         layout.header_text,
     );
 }
@@ -469,14 +527,40 @@ impl ResolvedProfile {
             };
         }
         merge_str!(
-            identity.display_name, identity.author, identity.institute, identity.email,
-            colors.primary, colors.text, colors.heading, colors.link, colors.rule,
-            colors.header_label, colors.code_fill, colors.code_border, colors.code_inline_fill,
-            colors.quote_fill, colors.quote_border, colors.table_stroke, colors.table_alt_fill,
-            sizes.body, sizes.code, sizes.top_margin, sizes.side_margin, sizes.bottom_margin,
-            sizes.head_height, sizes.logo_height, sizes.par_leading, sizes.par_spacing,
-            sizes.list_indent, sizes.list_spacing, sizes.heading_above, sizes.heading_below,
-            sizes.h1, sizes.h2, sizes.h3, sizes.h4,
+            identity.display_name,
+            identity.author,
+            identity.institute,
+            identity.email,
+            colors.primary,
+            colors.text,
+            colors.heading,
+            colors.link,
+            colors.rule,
+            colors.header_label,
+            colors.code_fill,
+            colors.code_border,
+            colors.code_inline_fill,
+            colors.quote_fill,
+            colors.quote_border,
+            colors.table_stroke,
+            colors.table_alt_fill,
+            sizes.body,
+            sizes.code,
+            sizes.top_margin,
+            sizes.side_margin,
+            sizes.bottom_margin,
+            sizes.head_height,
+            sizes.logo_height,
+            sizes.par_leading,
+            sizes.par_spacing,
+            sizes.list_indent,
+            sizes.list_spacing,
+            sizes.heading_above,
+            sizes.heading_below,
+            sizes.h1,
+            sizes.h2,
+            sizes.h3,
+            sizes.h4,
             layout.header_text,
         );
         if let Some(spec) = &overrides.fonts.main {
